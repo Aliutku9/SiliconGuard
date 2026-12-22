@@ -1,0 +1,149 @@
+{
+  "vectors": [
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    },
+    {
+      "reset": 0,
+      "wr_en": 0,
+      "rd_en": 0,
+      "din": 0
+    }
+  ],
+  "rationale": "Observe the empty state with no requests for the entire measurement window."
+}

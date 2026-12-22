@@ -1,0 +1,50 @@
+{
+  "agents": {
+    "ownership": "explicit",
+    "defaults": {
+      "workspace": "${SILICONGUARD_AGENT_WORKSPACE}",
+      "skipBootstrap": true,
+      "contextInjection": "never",
+      "skills": [],
+      "sandbox": {
+        "mode": "all",
+        "backend": "openshell",
+        "scope": "session",
+        "workspaceAccess": "none"
+      }
+    },
+    "entries": {
+      "siliconguard-demo": {
+        "workspace": "${SILICONGUARD_AGENT_WORKSPACE}",
+        "skills": []
+      }
+    }
+  },
+  "browser": {"enabled": false},
+  "cron": {"enabled": false},
+  "hooks": {"enabled": false, "internal": {"enabled": false}},
+  "tools": {
+    "allow": ["exec"],
+    "exec": {"host": "sandbox"},
+    "elevated": {"enabled": false},
+    "sandbox": {"tools": {"allow": ["exec"]}}
+  },
+  "plugins": {
+    "allow": ["openshell"],
+    "load": {"paths": ["${SILICONGUARD_OPENSHELL_PLUGIN_PATH}"]},
+    "slots": {"memory": "none"},
+    "entries": {
+      "openshell": {
+        "enabled": true,
+        "config": {
+          "mode": "remote",
+          "from": "openclaw",
+          "policy": "${SILICONGUARD_POLICY_PATH}",
+          "autoProviders": false,
+          "providers": []
+        }
+      }
+    }
+  },
+  "gateway": {"mode": "local", "bind": "loopback"}
+}

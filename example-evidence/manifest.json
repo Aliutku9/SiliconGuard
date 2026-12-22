@@ -1,0 +1,8 @@
+{
+  "description": "D3 example from a measured development replay",
+  "files": {
+    "replay_data.json": "e2db42becbf90bdd0d432a119a13aafcfc9d1533d7de0f112dc29caf169ed729"
+  },
+  "kind": "example",
+  "version": "fifo-1.0.1"
+}

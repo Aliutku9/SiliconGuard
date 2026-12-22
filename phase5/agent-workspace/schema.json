@@ -1,0 +1,52 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "vectors",
+    "rationale"
+  ],
+  "properties": {
+    "vectors": {
+      "type": "array",
+      "minItems": 24,
+      "maxItems": 24,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "reset",
+          "wr_en",
+          "rd_en",
+          "din"
+        ],
+        "properties": {
+          "reset": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "wr_en": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "rd_en": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 1
+          },
+          "din": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 65535
+          }
+        }
+      }
+    },
+    "rationale": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 500
+    }
+  }
+}

@@ -1,0 +1,513 @@
+{
+  "coverage": {
+    "full": false,
+    "full_rw": false
+  },
+  "cycles": [
+    {
+      "cycle": 1,
+      "inputs": {
+        "din": 32769,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 1
+      },
+      "observed": [
+        0,
+        0,
+        0
+      ],
+      "read_accept": false,
+      "reference": [
+        0,
+        0,
+        0
+      ],
+      "write_accept": true
+    },
+    {
+      "cycle": 2,
+      "inputs": {
+        "din": 32770,
+        "rd_en": 1,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": true,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 3,
+      "inputs": {
+        "din": 32771,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 4,
+      "inputs": {
+        "din": 32772,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 5,
+      "inputs": {
+        "din": 32773,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 6,
+      "inputs": {
+        "din": 32774,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 7,
+      "inputs": {
+        "din": 32775,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 8,
+      "inputs": {
+        "din": 32776,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 9,
+      "inputs": {
+        "din": 32777,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 10,
+      "inputs": {
+        "din": 32778,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 11,
+      "inputs": {
+        "din": 32779,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 12,
+      "inputs": {
+        "din": 32780,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 13,
+      "inputs": {
+        "din": 32781,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 14,
+      "inputs": {
+        "din": 32782,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 15,
+      "inputs": {
+        "din": 32783,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 16,
+      "inputs": {
+        "din": 32784,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 17,
+      "inputs": {
+        "din": 32785,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 18,
+      "inputs": {
+        "din": 32786,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 19,
+      "inputs": {
+        "din": 32787,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 20,
+      "inputs": {
+        "din": 32788,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 21,
+      "inputs": {
+        "din": 32789,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 22,
+      "inputs": {
+        "din": 32790,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 23,
+      "inputs": {
+        "din": 32791,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    },
+    {
+      "cycle": 24,
+      "inputs": {
+        "din": 32792,
+        "rd_en": 0,
+        "reset": 0,
+        "wr_en": 0
+      },
+      "observed": [
+        1,
+        0,
+        1
+      ],
+      "read_accept": false,
+      "reference": [
+        1,
+        0,
+        32769
+      ],
+      "write_accept": false
+    }
+  ],
+  "first": 2
+}

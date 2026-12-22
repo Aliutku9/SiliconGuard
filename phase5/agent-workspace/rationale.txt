@@ -1,0 +1,1 @@
+Observe the empty state with no requests for the entire measurement window.

@@ -1,0 +1,11 @@
+version: 1
+landlock:
+  compatibility: hard_requirement
+filesystem_policy:
+  include_workdir: false
+  read_only: [/usr, /bin, /lib, /etc, /proc, /dev/urandom, /sys/fs/cgroup]
+  read_write: [/tmp, /dev/null, /sandbox]
+process:
+  run_as_user: "1500"
+  run_as_group: "1500"
+network_policies: {}
