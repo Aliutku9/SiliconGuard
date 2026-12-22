@@ -13,6 +13,8 @@ from pathlib import Path
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 BUILD_SCRIPT = REPO_ROOT / "scripts" / "build_replay.py"
+PUBLIC_REPOSITORY = "https://github.com/Aliutku9/SiliconGuard"
+PUBLIC_GUIDE = PUBLIC_REPOSITORY + "/blob/main/docs/reproduce-d3.md"
 
 
 def load_build_module():
@@ -93,6 +95,53 @@ class TestReplayBuilder(unittest.TestCase):
                 violations = self.mod.check_html(clean_html + "\n" + payload)
                 self.assertTrue(violations, f"Expected check_html to reject payload: {payload}")
 
+    def test_public_urls_are_only_allowed_in_the_two_hyperlinks(self) -> None:
+        clean_html = self.mod.build_replay_html()
+        self.assertEqual(self.mod.check_html(clean_html), [])
+        anchor = f'<a href="{PUBLIC_REPOSITORY}" rel="noreferrer">'
+        invalid_anchor_tags = (
+            f'<a href="{PUBLIC_REPOSITORY}?tracking=1" rel="noreferrer">',
+            f'<a href="{PUBLIC_REPOSITORY}/issues" rel="noreferrer">',
+            f'<a href="{PUBLIC_REPOSITORY}" rel="noreferrer" ping="{PUBLIC_GUIDE}">',
+            f'<a href="{PUBLIC_REPOSITORY}" rel="noreferrer" onclick="location.href=this.href">',
+            f'<a href="{PUBLIC_REPOSITORY.replace(":", "&#58;")}" rel="noreferrer">',
+        )
+        for tag in invalid_anchor_tags:
+            with self.subTest(tag=tag):
+                self.assertTrue(self.mod.check_html(clean_html.replace(anchor, tag)))
+
+        for payload in (
+            f'<script src="{PUBLIC_REPOSITORY}"></script>',
+            f'<img src="{PUBLIC_GUIDE}">',
+            f'<img srcset="{PUBLIC_GUIDE} 2x">',
+            f'<style>body {{ background: url("{PUBLIC_GUIDE}"); }}</style>',
+            f'<script>const url = "{PUBLIC_GUIDE}";</script>',
+            f'<!-- {anchor}repository</a> -->',
+            f'{anchor}Duplicate repository</a>',
+        ):
+            with self.subTest(payload=payload):
+                self.assertTrue(self.mod.check_html(clean_html + "\n" + payload))
+
+    def test_tabs_and_filters_have_consistent_initial_accessibility_state(self) -> None:
+        html_text = self.mod.build_replay_html()
+        for name in ("waveform", "benchmark", "security", "integrity"):
+            selected = name == "waveform"
+            state = "true" if selected else "false"
+            tab_stop = "0" if selected else "-1"
+            visibility = "" if selected else " hidden"
+            self.assertRegex(html_text, rf'<button id="show-{name}" [^>]*role="tab" '
+                             rf'aria-selected="{state}" aria-controls="tab-{name}" tabindex="{tab_stop}">')
+            self.assertIn(f'<section id="tab-{name}" role="tabpanel" '
+                          f'aria-labelledby="show-{name}" tabindex="0"{visibility}>', html_text)
+
+        self.assertIn('role="group" aria-label="Benchmark metric"', html_text)
+        for name in ("all", "dev", "blind", "total"):
+            pressed = "true" if name == "all" else "false"
+            self.assertIn(f'data-chart-filter="{name}" type="button" '
+                          f'aria-controls="benchmark-svg" aria-pressed="{pressed}"', html_text)
+        self.assertIn(':focus-visible', html_text)
+        self.assertIn('Scroll sideways to see all 24 cycles.', html_text)
+
     def test_all_four_sections_badges_and_offline_isolation(self) -> None:
         with tempfile.TemporaryDirectory() as tmpdir:
             out_path = Path(tmpdir) / "replay.html"
@@ -100,12 +149,26 @@ class TestReplayBuilder(unittest.TestCase):
             self.assertEqual(res.returncode, 0, msg=res.stderr)
             html_text = out_path.read_text(encoding="utf-8")
 
+            self.assertIn(
+                "Can an AI agent find hardware bugs without seeing the answer key? "
+                "SiliconGuard evaluates AI-generated RTL tests using an isolated OpenClaw agent, "
+                "NVIDIA OpenShell, and an independent verification Oracle.", html_text,
+            )
+            self.assertIn("7/7 hidden mutants detected", html_text)
+            evidence_notice = (
+                "Aggregated results are reported from the archived experiment. The private evaluator, "
+                "hidden mutant implementations, and raw official execution records are not included in this public release."
+            )
+            self.assertEqual(html_text.count(evidence_notice), 2)
+
             # All 4 interactive sections/tabs present
             for tab_id in ("tab-waveform", "tab-benchmark", "tab-security", "tab-integrity"):
                 self.assertIn(f'id="{tab_id}"', html_text)
 
             # Tab 1: 24-cycle RTL waveform & first divergence
             self.assertIn('id="waveform-svg"', html_text)
+            self.assertIn("This public D3 reproduction example is not the official OpenClaw final test sequence.",
+                          html_text)
             for cyc in range(1, 25):
                 self.assertIn(f'data-cycle="{cyc}"', html_text)
             for sig in (
@@ -152,6 +215,7 @@ class TestReplayBuilder(unittest.TestCase):
                 "63.72%",
                 "5/7",
                 "0.2%",
+                "1,996 of 2,000 random sequences scored strictly below 7/7 on the hidden mutants.",
                 "OpenClaw (GPT-6.2 Sol)",
                 "104.364 s",
                 "4/5",
@@ -206,7 +270,12 @@ class TestReplayBuilder(unittest.TestCase):
             # Absence of forbidden strings and external asset URLs
             for forbidden in ("/home/", "/Users/", "private/", "logs/", ".openclaw-", "sk-"):
                 self.assertNotIn(forbidden, html_text)
+            for url in (PUBLIC_REPOSITORY, PUBLIC_GUIDE):
+                anchor = f'<a href="{url}" rel="noreferrer">'
+                self.assertEqual(html_text.count(anchor), 1)
+                html_text = html_text.replace(anchor, "")
             self.assertIsNone(re.search(r"https?://", html_text, re.IGNORECASE))
+            self.assertIn("default-src 'none'", html_text)
             self.assertIsNone(re.search(r"<link\b", html_text, re.IGNORECASE))
             self.assertIsNone(re.search(r"\bfetch\s*\(", html_text, re.IGNORECASE))
 

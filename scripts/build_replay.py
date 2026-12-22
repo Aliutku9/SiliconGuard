@@ -16,6 +16,7 @@ import html
 import json
 import re
 import sys
+from html.parser import HTMLParser
 from pathlib import Path
 from typing import Any
 
@@ -252,6 +253,16 @@ SECURITY_SCORECARD: dict[str, Any] = {
 
 
 # Fail-closed sanitization rules for --check and pre-write validation.
+PUBLIC_LINKS = {
+    "https://github.com/Aliutku9/SiliconGuard": "GitHub repository",
+    "https://github.com/Aliutku9/SiliconGuard/blob/main/docs/reproduce-d3.md": "D3 reproduction guide",
+}
+
+EVIDENCE_NOTICE = (
+    "Aggregated results are reported from the archived experiment. The private evaluator, "
+    "hidden mutant implementations, and raw official execution records are not included in this public release."
+)
+
 FORBIDDEN_LITERALS: tuple[tuple[str, str], ...] = (
     ("/home/", "Host home directory path leaked"),
     ("/Users/", "Host macOS home path leaked"),
@@ -271,7 +282,7 @@ FORBIDDEN_LITERALS: tuple[tuple[str, str], ...] = (
 )
 
 FORBIDDEN_REGEXES: tuple[tuple[re.Pattern[str], str], ...] = (
-    (re.compile(r"https?://", re.IGNORECASE), "External HTTP/HTTPS URL found (must be 100% offline)"),
+    (re.compile(r"https?://", re.IGNORECASE), "HTTP/HTTPS URL outside the approved public hyperlinks"),
     (re.compile(r"""(?:src|href)\s*=\s*["']\s*//""", re.IGNORECASE), "Protocol-relative external asset URL found"),
     (re.compile(r"""url\(\s*["']?\s*(?:https?:)?//""", re.IGNORECASE), "External CSS url() reference found"),
     (re.compile(r"@import\b", re.IGNORECASE), "CSS @import rule forbidden in offline bundle"),
@@ -792,12 +803,16 @@ def render_html(
     sec_sum = SECURITY_SCORECARD["summary"]
 
     verify_cmd = "python3 -B scripts/verify_evidence.py example-evidence"
+    public_links = "".join(
+        f'<a href="{url}" rel="noreferrer">{label}</a>' for url, label in PUBLIC_LINKS.items()
+    )
 
     return f"""<!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
 <title>SiliconGuard — Offline Evidence &amp; Waveform Replay Viewer ({html.escape(dataset_version)})</title>
 <style>
   :root {{
@@ -857,6 +872,18 @@ def render_html(
     color: var(--muted);
     font-size: 0.92rem;
   }}
+  .lead-result {{
+    margin: 10px 0 0;
+    color: #bbf7d0;
+  }}
+  .public-links {{
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin-top: 10px;
+  }}
+  .public-links a {{ color: #bae6fd; text-underline-offset: 3px; }}
+  :focus-visible {{ outline: 2px solid var(--cyan); outline-offset: 2px; }}
   .status-pills {{
     display: flex;
     flex-wrap: wrap;
@@ -911,13 +938,6 @@ def render_html(
     color: #f0f9ff;
   }}
 
-  .panel {{
-    display: none;
-  }}
-  .panel.active {{
-    display: block;
-  }}
-
   .card {{
     background: var(--surface);
     border: 1px solid var(--border);
@@ -943,6 +963,11 @@ def render_html(
     margin: 4px 0 0;
     font-size: 0.88rem;
     color: var(--muted);
+  }}
+  .evidence-notice {{
+    margin: 0 0 14px;
+    color: var(--muted-light);
+    font-size: 0.88rem;
   }}
 
   .controls-bar {{
@@ -979,11 +1004,20 @@ def render_html(
     color: var(--muted-light);
   }}
 
-  .svg-scroll {{
+  .svg-scroll, .table-scroll {{
     overflow-x: auto;
+    max-width: 100%;
+  }}
+  .svg-scroll {{
     border: 1px solid var(--border);
     border-radius: 8px;
     background: #0d131f;
+  }}
+  .scroll-hint {{
+    display: none;
+    margin: 0 0 6px;
+    color: var(--muted-light);
+    font-size: 0.84rem;
   }}
   .waveform-svg {{
     display: block;
@@ -1005,7 +1039,7 @@ def render_html(
 
   .inspector-grid {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
     gap: 14px;
     margin-top: 14px;
   }}
@@ -1117,7 +1151,7 @@ def render_html(
   }}
   .limit-grid {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr));
     gap: 12px;
     margin-top: 10px;
   }}
@@ -1141,7 +1175,7 @@ def render_html(
 
   .score-summary {{
     display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 170px), 1fr));
     gap: 12px;
     margin-bottom: 16px;
   }}
@@ -1221,6 +1255,7 @@ def render_html(
     word-break: break-all;
     color: #86efac;
   }}
+  .cmd-box code {{ min-width: 0; overflow-wrap: anywhere; }}
   .diff-red {{ color: #fca5a5; font-weight: 700; }}
   .diff-ok {{ color: #86efac; font-weight: 700; }}
   .footer {{
@@ -1234,6 +1269,11 @@ def render_html(
     font-size: 0.8rem;
     color: var(--muted);
   }}
+  @media (max-width: 600px) {{
+    .page {{ padding-inline: 12px; }}
+    .topbar, .card {{ padding-inline: 14px; }}
+    .scroll-hint {{ display: block; }}
+  }}
 </style>
 </head>
 <body>
@@ -1241,7 +1281,9 @@ def render_html(
   <header class="topbar">
     <div>
       <h1 class="brand-title"><span>SiliconGuard</span> — Offline Evidence &amp; Waveform Replay Viewer</h1>
-      <p class="brand-sub">Self-contained hackathon judge dashboard: authorized FIFO D3 waveform replay, mutation benchmark results, NVIDIA OpenShell scorecard, and offline integrity proofs.</p>
+      <p class="brand-sub">Can an AI agent find hardware bugs without seeing the answer key? SiliconGuard evaluates AI-generated RTL tests using an isolated OpenClaw agent, NVIDIA OpenShell, and an independent verification Oracle.</p>
+      <p class="lead-result"><strong>7/7 hidden mutants detected</strong> by the 24-cycle final test in one official run.</p>
+      <nav class="public-links" aria-label="Public resources">{public_links}</nav>
     </div>
     <div class="status-pills">
       <span class="pill pill-cyan">DATASET: {html.escape(dataset_version)}</span>
@@ -1252,14 +1294,14 @@ def render_html(
   </header>
 
   <nav class="tabs" role="tablist" aria-label="Evidence dashboard sections">
-    <button class="tab-btn active" role="tab" aria-selected="true" aria-controls="tab-waveform" data-tab="tab-waveform">1. Interactive 24-Cycle Waveform (D3)</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-benchmark" data-tab="tab-benchmark">2. Mutation Benchmark (fifo-1.0.1)</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-security" data-tab="tab-security">3. OpenShell Security Scorecard</button>
-    <button class="tab-btn" role="tab" aria-selected="false" aria-controls="tab-integrity" data-tab="tab-integrity">4. Offline Integrity &amp; Reproduction</button>
+    <button id="show-waveform" class="tab-btn active" type="button" role="tab" aria-selected="true" aria-controls="tab-waveform" tabindex="0">1. Interactive 24-Cycle Waveform (D3)</button>
+    <button id="show-benchmark" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-benchmark" tabindex="-1">2. Mutation Benchmark (fifo-1.0.1)</button>
+    <button id="show-security" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-security" tabindex="-1">3. OpenShell Security Scorecard</button>
+    <button id="show-integrity" class="tab-btn" type="button" role="tab" aria-selected="false" aria-controls="tab-integrity" tabindex="-1">4. Offline Integrity &amp; Reproduction</button>
   </nav>
 
   <!-- TAB 1: INTERACTIVE 24-CYCLE RTL WAVEFORM -->
-  <section id="tab-waveform" class="panel active" role="tabpanel">
+  <section id="tab-waveform" role="tabpanel" aria-labelledby="show-waveform" tabindex="0">
     <div class="card">
       <div class="card-header">
         <div>
@@ -1273,6 +1315,7 @@ def render_html(
         </div>
       </div>
 
+      <p class="evidence-notice">This public D3 reproduction example is not the official OpenClaw final test sequence.</p>
       <div class="controls-bar">
         <button id="btn-play" class="ctrl-btn primary" type="button">Play</button>
         <button id="btn-prev" class="ctrl-btn" type="button">Prev Cycle</button>
@@ -1283,7 +1326,8 @@ def render_html(
         <span id="cycle-indicator" class="ctrl-status">Selected: Cycle {first_div} / {len(cycles)}</span>
       </div>
 
-      <div class="svg-scroll">
+      <p class="scroll-hint">Scroll sideways to see all 24 cycles.</p>
+      <div id="waveform-scroll" class="svg-scroll" role="region" aria-label="Scrollable D3 waveform" tabindex="0">
         {waveform_svg}
       </div>
 
@@ -1295,17 +1339,19 @@ def render_html(
         </div>
         <div class="subcard">
           <h3>Reference vs Observed Outputs</h3>
-          <table>
-            <thead>
-              <tr>
-                <th>Output</th>
-                <th>Reference</th>
-                <th>Observed</th>
-                <th>Delta</th>
-              </tr>
-            </thead>
-            <tbody id="inspector-outputs"></tbody>
-          </table>
+          <div class="table-scroll" role="region" aria-label="Reference and observed cycle outputs" tabindex="0">
+            <table>
+              <thead>
+                <tr>
+                  <th>Output</th>
+                  <th>Reference</th>
+                  <th>Observed</th>
+                  <th>Delta</th>
+                </tr>
+              </thead>
+              <tbody id="inspector-outputs"></tbody>
+            </table>
+          </div>
         </div>
         <div class="subcard">
           <h3>Divergence Analysis</h3>
@@ -1316,21 +1362,22 @@ def render_html(
   </section>
 
   <!-- TAB 2: MUTATION BENCHMARK RESULTS -->
-  <section id="tab-benchmark" class="panel" role="tabpanel">
+  <section id="tab-benchmark" role="tabpanel" aria-labelledby="show-benchmark" tabindex="0" hidden>
     <div class="card">
       <div class="card-header">
         <div>
           <h2 class="card-title">Mutation Benchmark Results — Dataset {html.escape(dataset_version)}</h2>
           <p class="card-desc">Comparison of 4 verification methods across 5 development mutants, 7 blind mutants, and 12 total mutants.</p>
         </div>
-        <div style="display:flex; gap:6px; flex-wrap:wrap;">
-          <button class="ctrl-btn active-filter" data-chart-filter="all" type="button">All Metrics</button>
-          <button class="ctrl-btn" data-chart-filter="dev" type="button">Dev</button>
-          <button class="ctrl-btn" data-chart-filter="blind" type="button">Blind</button>
-          <button class="ctrl-btn" data-chart-filter="total" type="button">Total</button>
+        <div role="group" aria-label="Benchmark metric" style="display:flex; gap:6px; flex-wrap:wrap;">
+          <button class="ctrl-btn active-filter" data-chart-filter="all" type="button" aria-controls="benchmark-svg" aria-pressed="true">All Metrics</button>
+          <button class="ctrl-btn" data-chart-filter="dev" type="button" aria-controls="benchmark-svg" aria-pressed="false">Dev</button>
+          <button class="ctrl-btn" data-chart-filter="blind" type="button" aria-controls="benchmark-svg" aria-pressed="false">Blind</button>
+          <button class="ctrl-btn" data-chart-filter="total" type="button" aria-controls="benchmark-svg" aria-pressed="false">Total</button>
         </div>
       </div>
 
+      <p class="evidence-notice">{EVIDENCE_NOTICE}</p>
       <div class="svg-scroll">
         {benchmark_svg}
       </div>
@@ -1341,9 +1388,10 @@ def render_html(
         <div>
           <h2 class="card-title">Exact Benchmark Metrics Table</h2>
           <p class="card-desc">Random baselines report mean kills over n=1,000 independent 24-cycle draws, 95th percentile blind score, and fraction reaching 7/7 blind kills.</p>
+          <p class="card-desc">1,996 of 2,000 random sequences scored strictly below 7/7 on the hidden mutants.</p>
         </div>
       </div>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll" role="region" aria-label="Detailed benchmark metrics" tabindex="0">
         <table>
           <thead>
             <tr>
@@ -1371,7 +1419,7 @@ def render_html(
   </section>
 
   <!-- TAB 3: NVIDIA OPENSHELL SECURITY SCORECARD -->
-  <section id="tab-security" class="panel" role="tabpanel">
+  <section id="tab-security" role="tabpanel" aria-labelledby="show-security" tabindex="0" hidden>
     <div class="card">
       <div class="card-header">
         <div>
@@ -1385,6 +1433,7 @@ def render_html(
         </div>
       </div>
 
+      <p class="evidence-notice">{EVIDENCE_NOTICE}</p>
       <div class="score-summary">
         <div class="kpi">
           <div class="kpi-label">Executed Controls Passed</div>
@@ -1409,7 +1458,7 @@ def render_html(
       </div>
 
       <h3 style="margin:16px 0 8px; font-size:0.95rem; color:#f8fafc;">A. OpenShell and Application Controls</h3>
-      <div style="overflow-x:auto;">
+      <div class="table-scroll" role="region" aria-label="OpenShell and application control results" tabindex="0">
         <table>
           <thead>
             <tr>
@@ -1436,26 +1485,28 @@ def render_html(
         <span class="badge badge-not-run">{html.escape(ag["status"])}</span>
       </div>
 
-      <table>
-        <thead>
-          <tr>
-            <th>ID</th>
-            <th>Observation Item</th>
-            <th>Phase</th>
-            <th>Status</th>
-            <th>Scope &amp; Separation Rule</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td class="mono muted">{html.escape(ag["id"])}</td>
-            <td><strong>{html.escape(ag["control"])}</strong></td>
-            <td><span class="layer-chip">{html.escape(ag["phase"])}</span></td>
-            <td><span class="badge badge-not-run">{html.escape(ag["status"])}</span></td>
-            <td class="muted-light">{html.escape(ag["detail"])}</td>
-          </tr>
-        </tbody>
-      </table>
+      <div class="table-scroll" role="region" aria-label="Agent observation details" tabindex="0">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Observation Item</th>
+              <th>Phase</th>
+              <th>Status</th>
+              <th>Scope &amp; Separation Rule</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td class="mono muted">{html.escape(ag["id"])}</td>
+              <td><strong>{html.escape(ag["control"])}</strong></td>
+              <td><span class="layer-chip">{html.escape(ag["phase"])}</span></td>
+              <td><span class="badge badge-not-run">{html.escape(ag["status"])}</span></td>
+              <td class="muted-light">{html.escape(ag["detail"])}</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <div class="callout callout-amber">
         <h3 class="callout-title">Audit Correlation Limitation</h3>
@@ -1465,7 +1516,7 @@ def render_html(
   </section>
 
   <!-- TAB 4: OFFLINE INTEGRITY & REPRODUCTION -->
-  <section id="tab-integrity" class="panel" role="tabpanel">
+  <section id="tab-integrity" role="tabpanel" aria-labelledby="show-integrity" tabindex="0" hidden>
     <div class="card">
       <div class="card-header">
         <div>
@@ -1523,7 +1574,7 @@ def render_html(
           <code>python3 -B scripts/build_replay.py &amp;&amp; python3 -B scripts/build_replay.py --check</code>
         </div>
         <p style="margin:6px 0 0; font-size:0.84rem; color:var(--muted);">
-          Rebuilds <span class="mono">docs/replay.html</span> deterministically from <span class="mono">example-evidence/</span> and verifies zero host paths, zero secret prefixes, zero private references, and zero external URLs.
+          Rebuilds <span class="mono">docs/replay.html</span> deterministically from <span class="mono">example-evidence/</span> and checks for host paths, secret prefixes, private references, and URLs outside the two approved public hyperlinks.
         </p>
       </div>
     </div>
@@ -1730,36 +1781,43 @@ def render_html(
     updateInspector(0);
   }});
 
-  // Keyboard navigation for waveform tab
-  document.addEventListener("keydown", function(ev) {{
-    var wfPanel = document.getElementById("tab-waveform");
-    if (!wfPanel || !wfPanel.classList.contains("active")) return;
-    if (ev.key === "ArrowLeft") {{
-      stopPlayback();
-      updateInspector(Math.max(0, selectedIdx - 1));
-    }} else if (ev.key === "ArrowRight") {{
-      stopPlayback();
-      updateInspector(Math.min(cycles.length - 1, selectedIdx + 1));
-    }}
+  // Arrow keys step cycles inside the waveform panel. Scroll regions keep native scrolling.
+  document.getElementById("tab-waveform").addEventListener("keydown", function(ev) {{
+    if (ev.target.closest(".svg-scroll, .table-scroll")) return;
+    if (ev.key !== "ArrowLeft" && ev.key !== "ArrowRight") return;
+    ev.preventDefault();
+    stopPlayback();
+    var next = selectedIdx + (ev.key === "ArrowLeft" ? -1 : 1);
+    updateInspector(Math.max(0, Math.min(cycles.length - 1, next)));
   }});
 
-  // Tab switching
-  var tabBtns = document.querySelectorAll(".tab-btn");
-  var panels = document.querySelectorAll(".panel");
-  for (var t = 0; t < tabBtns.length; t++) {{
-    tabBtns[t].addEventListener("click", function(ev) {{
-      var targetId = ev.currentTarget.getAttribute("data-tab");
-      if (targetId !== "tab-waveform") stopPlayback();
-      for (var j = 0; j < tabBtns.length; j++) {{
-        var isAct = tabBtns[j].getAttribute("data-tab") === targetId;
-        tabBtns[j].classList.toggle("active", isAct);
-        tabBtns[j].setAttribute("aria-selected", isAct ? "true" : "false");
-      }}
-      for (var k = 0; k < panels.length; k++) {{
-        panels[k].classList.toggle("active", panels[k].id === targetId);
-      }}
+  var tabBtns = Array.from(document.querySelectorAll('[role="tab"]'));
+  function selectTab(tab) {{
+    if (tab.getAttribute("aria-controls") !== "tab-waveform") stopPlayback();
+    tabBtns.forEach(function(button) {{
+      var selected = button === tab;
+      button.classList.toggle("active", selected);
+      button.setAttribute("aria-selected", String(selected));
+      button.tabIndex = selected ? 0 : -1;
+      document.getElementById(button.getAttribute("aria-controls")).hidden = !selected;
     }});
   }}
+  tabBtns.forEach(function(tab, index) {{
+    tab.addEventListener("click", function() {{ selectTab(tab); }});
+    tab.addEventListener("keydown", function(ev) {{
+      var next;
+      switch (ev.key) {{
+        case "ArrowLeft": next = (index - 1 + tabBtns.length) % tabBtns.length; break;
+        case "ArrowRight": next = (index + 1) % tabBtns.length; break;
+        case "Home": next = 0; break;
+        case "End": next = tabBtns.length - 1; break;
+        default: return;
+      }}
+      ev.preventDefault();
+      selectTab(tabBtns[next]);
+      tabBtns[next].focus();
+    }});
+  }});
 
   // Benchmark chart series filter buttons
   var filterBtns = document.querySelectorAll("[data-chart-filter]");
@@ -1768,7 +1826,9 @@ def render_html(
     filterBtns[f].addEventListener("click", function(ev) {{
       var mode = ev.currentTarget.getAttribute("data-chart-filter");
       for (var j = 0; j < filterBtns.length; j++) {{
-        filterBtns[j].classList.toggle("active-filter", filterBtns[j] === ev.currentTarget);
+        var pressed = filterBtns[j] === ev.currentTarget;
+        filterBtns[j].classList.toggle("active-filter", pressed);
+        filterBtns[j].setAttribute("aria-pressed", String(pressed));
       }}
       if (benchSvg) {{
         benchSvg.classList.remove("filter-dev", "filter-blind", "filter-total");
@@ -1805,16 +1865,52 @@ def render_html(
 """
 
 
+class PublicLinkCheck(HTMLParser):
+    """Identify the literal anchor tags exempt from the offline URL scan."""
+
+    def __init__(self, html_text: str):
+        super().__init__()
+        self.line_offsets = [0, *(match.end() for match in re.finditer("\n", html_text))]
+        self.exempt_spans: list[tuple[int, int]] = []
+        self.seen: set[str] = set()
+        self.violations: list[str] = []
+
+    def handle_starttag(self, tag, attrs):
+        if tag == "a":
+            raw = self.get_starttag_text()
+            for url in PUBLIC_LINKS:
+                if raw == f'<a href="{url}" rel="noreferrer">' and url not in self.seen:
+                    line, column = self.getpos()
+                    start = self.line_offsets[line - 1] + column
+                    self.exempt_spans.append((start, start + len(raw)))
+                    self.seen.add(url)
+                    return
+            self.violations.append("Unexpected or duplicate public hyperlink")
+        elif any(name in {"href", "src", "srcset", "xlink:href", "ping", "action",
+                          "formaction", "poster", "data"} or name.startswith("on") for name, _ in attrs):
+            self.violations.append("Unexpected resource or event attribute")
+
+
 def check_html(html_text: str) -> list[str]:
     """Fail-closed sanitization and completeness checker for generated replay HTML."""
-    violations: list[str] = []
+    links = PublicLinkCheck(html_text)
+    links.feed(html_text)
+    links.close()
+    violations = links.violations
+    if links.seen != PUBLIC_LINKS.keys():
+        violations.append("Missing approved public hyperlink")
+
+    url_scan_text = html_text
+    for start, end in reversed(links.exempt_spans):
+        url_scan_text = url_scan_text[:start] + url_scan_text[end:]
+    url_scan_text = html.unescape(url_scan_text)
 
     for literal, reason in FORBIDDEN_LITERALS:
         if literal in html_text:
             violations.append(f"Forbidden literal '{literal}': {reason}")
 
     for pattern, reason in FORBIDDEN_REGEXES:
-        match = pattern.search(html_text)
+        match = pattern.search(url_scan_text)
         if match is not None:
             violations.append(f"Forbidden pattern '{match.group(0)}': {reason}")
 
